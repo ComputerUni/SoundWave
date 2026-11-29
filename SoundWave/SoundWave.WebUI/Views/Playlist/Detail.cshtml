@@ -1,0 +1,172 @@
+﻿@using System.Security.Claims
+@using SoundWave.DTO.PlaylistDtos
+@using SoundWave.Entity.Enums
+@model PlaylistDetailDto
+
+@{
+    Layout = "~/Views/Shared/_MusicLayout.cshtml";
+    ViewData["Title"] = Model.Name;
+
+    var userRole = User.FindFirst(ClaimTypes.Role)?.Value ?? "Free";
+    int userLevel = userRole switch
+    {
+        "Diamond" => 4,
+        "Premium" => 3,
+        "Standard" => 2,
+        _ => 1
+    };
+}
+
+<section class="rounded-3xl p-6 sm:p-8 mb-8 bg-gradient-to-r from-purple-950/70 via-slate-900/80 to-cyan-950/70 border border-white/10">
+    <div class="flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+            <img src="@(string.IsNullOrEmpty(Model.CoverImageUrl) ? "https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=600&q=80" : Model.CoverImageUrl)"
+                 alt="@Model.Name"
+                 class="w-36 h-36 sm:w-44 sm:h-44 rounded-2xl object-cover shadow-2xl border border-white/15 shrink-0" />
+
+            <div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold text-fuchsia-300 uppercase tracking-wider mb-3">
+                    <i class="fa-solid fa-compact-disc"></i> Çalma Listesi
+                </span>
+                <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">@Model.Name</h1>
+                <p class="text-slate-400 text-sm mt-2 max-w-2xl">
+                    @(string.IsNullOrEmpty(Model.Description) ? "Bu çalma listesi için açıklama eklenmemiş." : Model.Description)
+                </p>
+                <div class="flex items-center gap-4 mt-4 text-xs text-slate-300 font-semibold">
+                    <span><i class="fa-solid fa-music text-cyan-400 mr-1.5"></i> <span id="playlistSongCount">@Model.Songs.Count</span> şarkı</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3 self-end md:self-end shrink-0">
+            <a asp-controller="Playlist" asp-action="Index"
+               class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-bold transition">
+                <i class="fa-solid fa-arrow-left mr-1.5"></i> Listelerim
+            </a>
+            <a asp-controller="Playlist" asp-action="Delete" asp-route-id="@Model.Id"
+               onclick="return confirm('Bu çalma listesini silmek istediğine emin misin?');"
+               class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition">
+                <i class="fa-solid fa-trash-can mr-1.5"></i> Listeyi Sil
+            </a>
+        </div>
+    </div>
+</section>
+
+<div class="glass-card rounded-3xl p-4 sm:p-6">
+    @if (!Model.Songs.Any())
+    {
+        <div id="emptyPlaylistState" class="text-center py-14">
+            <div class="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center text-slate-400 text-2xl mx-auto mb-4">
+                <i class="fa-solid fa-music"></i>
+            </div>
+            <h3 class="text-white font-bold text-lg">Bu listede henüz şarkı yok</h3>
+            <p class="text-slate-400 text-xs mt-1 mb-5">Keşfet sayfasından beğendiğin şarkıları bu listeye ekleyebilirsin.</p>
+            <a asp-controller="Discover" asp-action="Index"
+               class="btn-gradient px-5 py-2.5 rounded-xl text-white text-xs font-bold inline-flex items-center gap-2">
+                <i class="fa-solid fa-compass"></i> Şarkıları Keşfet
+            </a>
+        </div>
+    }
+    else
+    {
+        <div id="playlistSongsContainer" class="divide-y divide-white/5">
+            @{
+                int index = 1;
+            }
+            @foreach (var song in Model.Songs)
+            {
+                int reqLevel = (int)song.SubscriptionLevel;
+                bool hasAccess = userLevel >= reqLevel;
+
+                string playActionName = song.SubscriptionLevel switch
+                {
+                    SubscriptionLevel.Diamond => "PlayDiamond",
+                    SubscriptionLevel.Premium => "PlayPremium",
+                    SubscriptionLevel.Standard => "PlayStandard",
+                    _ => "PlayFree"
+                };
+
+                <div id="song-row-@song.Id" class="py-3.5 px-2 sm:px-4 flex items-center justify-between gap-4 hover:bg-white/[0.03] rounded-2xl transition group">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <span class="w-6 text-center text-xs font-bold text-slate-500 song-index">@(index++)</span>
+
+                        <img src="@(string.IsNullOrEmpty(song.AlbumCoverImageUrl) ? "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=200&q=80" : song.AlbumCoverImageUrl)"
+                             alt="@song.Title"
+                             class="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/10" />
+
+                        <div class="min-w-0">
+                            <h4 class="text-sm font-bold text-white truncate">@song.Title</h4>
+                            <p class="text-xs text-slate-400 truncate mt-0.5">
+                                <a asp-controller="Artist" asp-action="Detail" asp-route-id="@song.ArtistId" class="hover:text-pink-400 transition">@song.ArtistName</a>
+                                •
+                                <a asp-controller="Album" asp-action="Detail" asp-route-id="@song.AlbumId" class="hover:text-pink-400 transition">@song.AlbumTitle</a>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="hidden sm:inline-block text-xs text-slate-400 mr-2">
+                            @song.Duration.ToString(@"mm\:ss")
+                        </span>
+
+                        @if (hasAccess)
+                        {
+                            <a asp-controller="Music" asp-action="@playActionName" asp-route-id="@song.Id"
+                               class="px-4 py-2 rounded-xl btn-gradient text-white text-xs font-bold inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-play"></i>
+                                <span class="hidden sm:inline">Dinle</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Auth" asp-action="SelectPlan" asp-route-targetLevel="@song.SubscriptionLevel" asp-route-id="@song.Id"
+                               class="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-400/30 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-lock"></i>
+                                <span class="hidden sm:inline">@song.SubscriptionLevel</span>
+                            </a>
+                        }
+
+                        <button type="button"
+                                onclick="removeSongFromPlaylist(@Model.Id, @song.Id)"
+                                title="Listeden Çıkar"
+                                class="w-9 h-9 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-white/10 hover:border-rose-500/40 text-slate-400 hover:text-rose-300 flex items-center justify-center transition cursor-pointer">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function removeSongFromPlaylist(playlistId, songId) {
+            fetch('/Playlist/RemoveSong', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `playlistId=${playlistId}&songId=${songId}`
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        const row = document.getElementById(`song-row-${songId}`);
+                        row?.remove();
+
+                        const rows = document.querySelectorAll('[id^="song-row-"]');
+                        document.getElementById('playlistSongCount').textContent = rows.length;
+                        rows.forEach((r, idx) => {
+                            const indexSpan = r.querySelector('.song-index');
+                            if (indexSpan) indexSpan.textContent = idx + 1;
+                        });
+
+                        if (rows.length === 0) {
+                            location.reload();
+                        }
+                    } else {
+                        alert(data.message);
+                    }
+                });
+        }
+    </script>
+}

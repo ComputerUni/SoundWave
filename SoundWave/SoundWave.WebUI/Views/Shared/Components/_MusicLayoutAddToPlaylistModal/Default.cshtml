@@ -1,0 +1,92 @@
+﻿@using SoundWave.DTO.PlaylistDtos
+@model List<ResultPlaylistDto>
+
+<div id="addToPlaylistModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-white/10">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-list-ul text-fuchsia-400"></i>
+                Çalma Listesine Ekle
+            </h3>
+            <button type="button" onclick="closeAddToPlaylistModal()" class="text-slate-400 hover:text-white transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <input type="hidden" id="targetSongId" />
+
+        @if (!Model.Any())
+        {
+            <div class="text-center py-4">
+                <p class="text-slate-400 text-xs mb-3">Henüz bir çalma listen bulunmuyor.</p>
+                <a asp-controller="Playlist" asp-action="Index"
+                   class="btn-gradient px-4 py-2 rounded-xl text-white text-xs font-bold inline-block">
+                    + İlk Listeni Oluştur
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                @foreach (var playlist in Model)
+                {
+                    <button type="button"
+                            onclick="submitAddSongToPlaylist(@playlist.Id)"
+                            class="w-full p-3 rounded-xl bg-white/5 hover:bg-fuchsia-500/20 border border-white/10 hover:border-fuchsia-500/40 flex items-center justify-between text-left transition group">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img src="@(string.IsNullOrEmpty(playlist.CoverImageUrl) ? "https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=200&q=80" : playlist.CoverImageUrl)"
+                                 class="w-10 h-10 rounded-lg object-cover shrink-0" />
+                            <span class="text-sm font-semibold text-white truncate group-hover:text-fuchsia-300">@playlist.Name</span>
+                        </div>
+                        <span class="text-[11px] text-slate-400 shrink-0 ml-2">@playlist.SongCount şarkı</span>
+                    </button>
+                }
+            </div>
+        }
+
+        <div id="playlistToastMessage" class="hidden mt-3 p-2.5 rounded-xl text-xs font-semibold text-center"></div>
+    </div>
+</div>
+
+<script>
+    const addToPlaylistModal = document.getElementById('addToPlaylistModal');
+    const toastBox = document.getElementById('playlistToastMessage');
+
+    function openAddToPlaylistModal(songId) {
+        document.getElementById('targetSongId').value = songId;
+        toastBox.classList.add('hidden');
+        addToPlaylistModal.classList.remove('hidden');
+        addToPlaylistModal.classList.add('flex');
+    }
+
+    function closeAddToPlaylistModal() {
+        addToPlaylistModal.classList.add('hidden');
+        addToPlaylistModal.classList.remove('flex');
+    }
+
+    addToPlaylistModal?.addEventListener('click', function (e) {
+        if (e.target === addToPlaylistModal) closeAddToPlaylistModal();
+    });
+
+    function submitAddSongToPlaylist(playlistId) {
+        const songId = document.getElementById('targetSongId').value;
+
+        fetch('/Playlist/AddSong', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `playlistId=${playlistId}&songId=${songId}`
+        })
+            .then(res => res.json())
+            .then(data => {
+                toastBox.textContent = data.message;
+                toastBox.className = data.success
+                    ? 'mt-3 p-2.5 rounded-xl text-xs font-semibold text-center bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                    : 'mt-3 p-2.5 rounded-xl text-xs font-semibold text-center bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                toastBox.classList.remove('hidden');
+
+                if (data.success) {
+                    setTimeout(() => closeAddToPlaylistModal(), 900);
+                }
+            });
+    }
+</script>

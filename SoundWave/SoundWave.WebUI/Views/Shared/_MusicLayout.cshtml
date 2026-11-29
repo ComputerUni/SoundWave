@@ -79,10 +79,13 @@
         @RenderBody()
     </main>
 
+    @await Component.InvokeAsync("_MusicLayoutAddToPlaylistModal")
+
     <footer class="relative z-10 text-center text-xs text-slate-600 mt-16">
         MyAcademy SoundWave • Hakları Saklıdır • @DateTime.Now.Year
     </footer>
 
     @await RenderSectionAsync("Scripts", required: false)
+
 </body>
 </html>
