@@ -28,6 +28,7 @@ namespace SoundWave.WebUI.Extensions
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<IDashboardService, DashboardService>();
+            services.AddScoped<IPlaylistService, PlaylistService>();
         }
 
         public static void AddRepositories(this IServiceCollection services)
@@ -35,6 +36,7 @@ namespace SoundWave.WebUI.Extensions
             services.AddScoped<IAlbumRepository, AlbumRepository>();
             services.AddScoped<IArtistRepository, ArtistRepository>();
             services.AddScoped<ISongRepository,  SongRepository>();
+            services.AddScoped<IPlaylistRepository,  PlaylistRepository>();
         }
 
         public static void AddIdentityServices(this IServiceCollection services)

@@ -38,10 +38,12 @@ namespace SoundWave.Business.Mappings
             CreateMap<Album, UpdateAlbumDto>().ReverseMap();
             CreateMap<Album, AlbumWithSongsDto>().ReverseMap();
 
-            CreateMap<Playlist, ResultPlaylistDto>();
+            CreateMap<Playlist, ResultPlaylistDto>()
+                .ForMember(dest => dest.SongCount, opt => opt.MapFrom(src => src.PlaylistSongs.Count));
             CreateMap<Playlist, UpdatePlaylistDto>().ReverseMap();
             CreateMap<Playlist, CreatePlaylistDto>().ReverseMap();
-            CreateMap<Playlist, PlaylistDetailDto>().ReverseMap();
+            CreateMap<Playlist, PlaylistDetailDto>()
+                .ForMember(dest => dest.Songs, opt => opt.MapFrom(src => src.PlaylistSongs.Select(x => x.Song)));
         }
     }
 }
