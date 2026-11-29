@@ -135,10 +135,6 @@
                 <span class="eq-bar bg-gradient-to-t from-pink-600 to-cyan-400" style="--dur:0.64s; --delay:0.16s"></span>
             </div>
 
-            <audio id="audioPlayer" preload="metadata">
-                <source src="@Model.AudioUrl" type="audio/mpeg" />
-            </audio>
-
             <div class="mb-7">
                 <input id="seekSlider" type="range" min="0" max="100" value="0"
                        class="w-full h-2 bg-white/15 rounded-full appearance-none cursor-pointer accent-pink-500 hover:accent-cyan-400 transition-all" />
@@ -183,83 +179,99 @@
 </div>
 
 <script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const audio = document.getElementById("audioPlayer");
-        const btnPlayPause = document.getElementById("btnPlayPause");
-        const playPauseIcon = document.getElementById("playPauseIcon");
-        const btnRewind = document.getElementById("btnRewind");
-        const btnForward = document.getElementById("btnForward");
-        const seekSlider = document.getElementById("seekSlider");
-        const currentTimeLabel = document.getElementById("currentTimeLabel");
-        const totalTimeLabel = document.getElementById("totalTimeLabel");
-        const volumeSlider = document.getElementById("volumeSlider");
-        const btnMute = document.getElementById("btnMute");
-        const volumeIcon = document.getElementById("volumeIcon");
-        const vinylDisc = document.getElementById("vinylDisc");
-        const neonHalo = document.getElementById("neonHalo");
-        const visualizerContainer = document.getElementById("visualizerContainer");
-        const liveStatusDot = document.getElementById("liveStatusDot");
-        const liveStatusText = document.getElementById("liveStatusText");
+    (function () {
+        function initMusicPlayerPartial() {
+            const player = window.swPlayer;
+            if (!player) return;
 
-        function formatTime(sec) {
-            if (isNaN(sec)) return "00:00";
-            const m = Math.floor(sec / 60).toString().padStart(2, "0");
-            const s = Math.floor(sec % 60).toString().padStart(2, "0");
-            return `${m}:${s}`;
+            const audio = player.audio;
+
+            const trackData = {
+                id: @Model.Id,
+                title: @Html.Raw(Json.Serialize(Model.Title)),
+                artist: @Html.Raw(Json.Serialize(Model.ArtistName)),
+                coverUrl: @Html.Raw(Json.Serialize(coverUrl)),
+                audioUrl: @Html.Raw(Json.Serialize(Model.AudioUrl)),
+                detailUrl: window.location.pathname
+            };
+
+            player.loadTrack(trackData);
+
+            const btnPlayPause = document.getElementById("btnPlayPause");
+            const playPauseIcon = document.getElementById("playPauseIcon");
+            const btnRewind = document.getElementById("btnRewind");
+            const btnForward = document.getElementById("btnForward");
+            const seekSlider = document.getElementById("seekSlider");
+            const currentTimeLabel = document.getElementById("currentTimeLabel");
+            const totalTimeLabel = document.getElementById("totalTimeLabel");
+            const volumeSlider = document.getElementById("volumeSlider");
+            const btnMute = document.getElementById("btnMute");
+            const volumeIcon = document.getElementById("volumeIcon");
+            const vinylDisc = document.getElementById("vinylDisc");
+            const neonHalo = document.getElementById("neonHalo");
+            const visualizerContainer = document.getElementById("visualizerContainer");
+            const liveStatusDot = document.getElementById("liveStatusDot");
+            const liveStatusText = document.getElementById("liveStatusText");
+
+            function syncPlayUI() {
+                if (!btnPlayPause) return;
+                if (!audio.paused && player.getCurrentId() === trackData.id) {
+                    playPauseIcon.classList.remove("fa-play", "ml-1");
+                    playPauseIcon.classList.add("fa-pause");
+                    vinylDisc.classList.remove("vinyl-paused");
+                    neonHalo.classList.add("neon-ring-active");
+                    visualizerContainer.classList.add("eq-playing");
+                    liveStatusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
+                    liveStatusText.textContent = "Çalıyor";
+                } else {
+                    playPauseIcon.classList.remove("fa-pause");
+                    playPauseIcon.classList.add("fa-play", "ml-1");
+                    vinylDisc.classList.add("vinyl-paused");
+                    neonHalo.classList.remove("neon-ring-active");
+                    visualizerContainer.classList.remove("eq-playing");
+                    liveStatusDot.className = "w-2 h-2 rounded-full bg-amber-400";
+                    liveStatusText.textContent = "Duraklatıldı";
+                }
+            }
+
+            function syncTimeUI() {
+                if (!seekSlider || !audio.duration) return;
+                seekSlider.value = (audio.currentTime / audio.duration) * 100;
+                currentTimeLabel.textContent = player.formatTime(audio.currentTime);
+                totalTimeLabel.textContent = player.formatTime(audio.duration);
+            }
+
+            btnPlayPause.addEventListener("click", () => player.toggle());
+            btnRewind.addEventListener("click", () => player.seekBy(-10));
+            btnForward.addEventListener("click", () => player.seekBy(10));
+
+            seekSlider.addEventListener("input", () => {
+                if (audio.duration) audio.currentTime = (seekSlider.value / 100) * audio.duration;
+            });
+
+            volumeSlider.value = audio.volume;
+            volumeSlider.addEventListener("input", () => {
+                audio.volume = volumeSlider.value;
+                volumeIcon.className = audio.volume == 0 ? "fa-solid fa-volume-xmark text-pink-400" : "fa-solid fa-volume-high";
+            });
+
+            btnMute.addEventListener("click", () => {
+                audio.muted = !audio.muted;
+                volumeIcon.className = audio.muted ? "fa-solid fa-volume-xmark text-pink-400" : "fa-solid fa-volume-high";
+            });
+
+            document.addEventListener("sw:play", syncPlayUI);
+            document.addEventListener("sw:pause", syncPlayUI);
+            document.addEventListener("sw:timeupdate", syncTimeUI);
+
+            syncPlayUI();
+            syncTimeUI();
         }
 
-        btnPlayPause.addEventListener("click", () => audio.paused ? audio.play() : audio.pause());
-
-        audio.addEventListener("play", function () {
-            playPauseIcon.classList.remove("fa-play", "ml-1");
-            playPauseIcon.classList.add("fa-pause");
-            vinylDisc.classList.remove("vinyl-paused");
-            neonHalo.classList.add("neon-ring-active");
-            visualizerContainer.classList.add("eq-playing");
-            liveStatusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
-            liveStatusText.textContent = "Çalıyor";
-        });
-
-        audio.addEventListener("pause", function () {
-            playPauseIcon.classList.remove("fa-pause");
-            playPauseIcon.classList.add("fa-play", "ml-1");
-            vinylDisc.classList.add("vinyl-paused");
-            neonHalo.classList.remove("neon-ring-active");
-            visualizerContainer.classList.remove("eq-playing");
-            liveStatusDot.className = "w-2 h-2 rounded-full bg-amber-400";
-            liveStatusText.textContent = "Duraklatıldı";
-        });
-
-        audio.addEventListener("timeupdate", function () {
-            if (audio.duration) {
-                seekSlider.value = (audio.currentTime / audio.duration) * 100;
-                currentTimeLabel.textContent = formatTime(audio.currentTime);
-                totalTimeLabel.textContent = formatTime(audio.duration);
-            }
-        });
-
-        seekSlider.addEventListener("input", () => {
-            if (audio.duration) audio.currentTime = (seekSlider.value / 100) * audio.duration;
-        });
-
-        btnRewind.addEventListener("click", () => audio.currentTime = Math.max(0, audio.currentTime - 10));
-        btnForward.addEventListener("click", () => audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 10));
-
-        volumeSlider.addEventListener("input", () => {
-            audio.volume = volumeSlider.value;
-            volumeIcon.className = audio.volume == 0 ? "fa-solid fa-volume-xmark text-pink-400" : "fa-solid fa-volume-high";
-        });
-
-        btnMute.addEventListener("click", () => {
-            audio.muted = !audio.muted;
-            volumeIcon.className = audio.muted ? "fa-solid fa-volume-xmark text-pink-400" : "fa-solid fa-volume-high";
-        });
-
-        document.addEventListener("keydown", (e) => {
-            if (e.code === "Space" && document.activeElement.tagName !== "INPUT") {
-                e.preventDefault();
-                btnPlayPause.click();
-            }
-        });
-    });
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initMusicPlayerPartial);
+        } else {
+            initMusicPlayerPartial();
+        }
+    })();
 </script>

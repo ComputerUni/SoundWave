@@ -75,9 +75,50 @@
 
     @await Component.InvokeAsync("_MusicLayoutNavbar")
 
-    <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20">
+    <main id="swMainContent" class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20">
         @RenderBody()
     </main>
+
+    <div id="globalMiniPlayer" class="fixed bottom-0 inset-x-0 z-40 hidden glass-nav border-t border-white/10 px-4 sm:px-8 py-3">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0 w-1/3">
+                <img id="miniCover" src="" alt="" class="w-11 h-11 rounded-xl object-cover border border-white/15 shrink-0" />
+                <div class="min-w-0">
+                    <a id="miniTitleLink" href="#" class="text-sm font-bold text-white truncate block hover:text-pink-400 transition">Şarkı Adı</a>
+                    <p id="miniArtist" class="text-xs text-slate-400 truncate">Sanatçı</p>
+                </div>
+            </div>
+
+            <div class="flex flex-col items-center gap-1.5 w-1/3">
+                <div class="flex items-center gap-4">
+                    <button type="button" onclick="window.swPlayer.seekBy(-10)" class="text-slate-300 hover:text-white text-xs cursor-pointer">
+                        <i class="fa-solid fa-backward-step"></i>
+                    </button>
+                    <button type="button" onclick="window.swPlayer.toggle()"
+                            class="w-9 h-9 rounded-full btn-gradient text-white text-sm flex items-center justify-center shadow-lg cursor-pointer">
+                        <i id="miniPlayIcon" class="fa-solid fa-play ml-0.5"></i>
+                    </button>
+                    <button type="button" onclick="window.swPlayer.seekBy(10)" class="text-slate-300 hover:text-white text-xs cursor-pointer">
+                        <i class="fa-solid fa-forward-step"></i>
+                    </button>
+                </div>
+                <div class="w-full max-w-md flex items-center gap-2 text-[10px] font-mono text-slate-400">
+                    <span id="miniCurrentTime">00:00</span>
+                    <input id="miniSeekSlider" type="range" min="0" max="100" value="0"
+                           class="w-full h-1 bg-white/15 rounded-full appearance-none cursor-pointer accent-pink-500" />
+                    <span id="miniTotalTime">00:00</span>
+                </div>
+            </div>
+
+            <div class="hidden sm:flex items-center justify-end gap-2 w-1/3">
+                <i class="fa-solid fa-volume-high text-slate-400 text-xs"></i>
+                <input id="miniVolumeSlider" type="range" min="0" max="1" step="0.05" value="0.85"
+                       class="w-24 h-1 bg-white/20 rounded-full appearance-none cursor-pointer accent-cyan-400" />
+            </div>
+        </div>
+    </div>
+
+    <audio id="globalAudioPlayer" preload="metadata"></audio>
 
     @await Component.InvokeAsync("_MusicLayoutAddToPlaylistModal")
 
@@ -85,7 +126,135 @@
         MyAcademy SoundWave • Hakları Saklıdır • @DateTime.Now.Year
     </footer>
 
+    <script>
+            window.swPlayer = (function () {
+                const audio = document.getElementById("globalAudioPlayer");
+                const miniBar = document.getElementById("globalMiniPlayer");
+                const miniCover = document.getElementById("miniCover");
+                const miniTitleLink = document.getElementById("miniTitleLink");
+                const miniArtist = document.getElementById("miniArtist");
+                const miniPlayIcon = document.getElementById("miniPlayIcon");
+                const miniSeekSlider = document.getElementById("miniSeekSlider");
+                const miniCurrentTime = document.getElementById("miniCurrentTime");
+                const miniTotalTime = document.getElementById("miniTotalTime");
+                const miniVolumeSlider = document.getElementById("miniVolumeSlider");
+
+                let currentSongId = null;
+
+                function formatTime(sec) {
+                    if (isNaN(sec)) return "00:00";
+                    const m = Math.floor(sec / 60).toString().padStart(2, "0");
+                    const s = Math.floor(sec % 60).toString().padStart(2, "0");
+                    return `${m}:${s}`;
+                }
+
+                function loadTrack(track) {
+                    if (currentSongId === track.id && audio.src) return;
+                    currentSongId = track.id;
+                    audio.src = track.audioUrl;
+                    miniCover.src = track.coverUrl;
+                    miniTitleLink.textContent = track.title;
+                    miniTitleLink.href = track.detailUrl;
+                    miniArtist.textContent = track.artist;
+                    miniBar.classList.remove("hidden");
+                }
+
+                function toggle() {
+                    if (!audio.src) return;
+                    audio.paused ? audio.play() : audio.pause();
+                }
+
+                function seekBy(seconds) {
+                    if (!audio.duration) return;
+                    audio.currentTime = Math.min(audio.duration, Math.max(0, audio.currentTime + seconds));
+                }
+
+                audio.addEventListener("play", () => {
+                    miniPlayIcon.classList.remove("fa-play", "ml-0.5");
+                    miniPlayIcon.classList.add("fa-pause");
+                    document.dispatchEvent(new Event("sw:play"));
+                });
+
+                audio.addEventListener("pause", () => {
+                    miniPlayIcon.classList.remove("fa-pause");
+                    miniPlayIcon.classList.add("fa-play", "ml-0.5");
+                    document.dispatchEvent(new Event("sw:pause"));
+                });
+
+                audio.addEventListener("timeupdate", () => {
+                    if (audio.duration) {
+                        const pct = (audio.currentTime / audio.duration) * 100;
+                        miniSeekSlider.value = pct;
+                        miniCurrentTime.textContent = formatTime(audio.currentTime);
+                        miniTotalTime.textContent = formatTime(audio.duration);
+                    }
+                    document.dispatchEvent(new Event("sw:timeupdate"));
+                });
+
+                miniSeekSlider.addEventListener("input", () => {
+                    if (audio.duration) audio.currentTime = (miniSeekSlider.value / 100) * audio.duration;
+                });
+
+                miniVolumeSlider.addEventListener("input", () => {
+                    audio.volume = miniVolumeSlider.value;
+                });
+
+                return { audio, loadTrack, toggle, seekBy, formatTime, getCurrentId: () => currentSongId };
+            })();
+
+            async function navigateWithoutReload(url, push = true) {
+                try {
+                    const res = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+                    if (!res.ok) { window.location.href = url; return; }
+
+                    const html = await res.text();
+                    const doc = new DOMParser().parseFromString(html, "text/html");
+                    const newMain = doc.getElementById("swMainContent");
+
+                  
+                    if (!newMain) { window.location.href = url; return; }
+
+                    document.title = doc.title;
+                    const currentMain = document.getElementById("swMainContent");
+                    currentMain.innerHTML = newMain.innerHTML;
+
+                    currentMain.querySelectorAll("script").forEach(oldScript => {
+                        const newScript = document.createElement("script");
+                        newScript.textContent = oldScript.textContent;
+                        document.body.appendChild(newScript);
+                        oldScript.remove();
+                    });
+
+                    if (push) history.pushState({}, "", url);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                } catch {
+                    window.location.href = url;
+                }
+            }
+
+            document.addEventListener("click", function (e) {
+                const link = e.target.closest("a");
+                if (!link) return;
+
+                const href = link.getAttribute("href");
+                if (!href || href.startsWith("#") || link.target === "_blank" || link.hasAttribute("onclick")) return;
+                if (href.includes("/Auth/Logout") || href.includes("/Admin")) return;
+
+                const url = new URL(link.href, window.location.origin);
+                if (url.origin === window.location.origin) {
+                    e.preventDefault();
+                    navigateWithoutReload(url.href, true);
+                }
+            });
+
+            window.addEventListener("popstate", () => {
+                navigateWithoutReload(window.location.href, false);
+            });
+    </script>
+
     @await RenderSectionAsync("Scripts", required: false)
+
+    
 
 </body>
 </html>

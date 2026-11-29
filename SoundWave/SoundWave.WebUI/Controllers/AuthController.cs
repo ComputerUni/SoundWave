@@ -24,10 +24,16 @@ namespace SoundWave.WebUI.Controllers
         public async Task<IActionResult> Login(LoginDto dto)
         {
             var validate = await _loginValidator.ValidateAsync(dto);
-            var result = await _authService.Login(dto);
-            if (validate is null)
+            if (!validate.IsValid)
             {
                 validate.AddToModelState(ModelState);
+                return View(dto);
+            }
+
+            var result = await _authService.Login(dto);
+            if (string.IsNullOrEmpty(result))
+            {
+                ModelState.AddModelError(string.Empty, "Kullanıcı adı veya şifre hatalı.");
                 return View(dto);
             }
 

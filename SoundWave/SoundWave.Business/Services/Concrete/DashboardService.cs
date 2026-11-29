@@ -90,8 +90,8 @@ namespace SoundWave.Business.Services.Concrete
                 {
                     Id = u.Id,
                     FullName = u.FullName,
-                    UserName = u.UserName!,
-                    Email = u.Email!,
+                    UserName = u.UserName,
+                    Email = u.Email,
                     IsLockedOut = u.LockoutEnd.HasValue && u.LockoutEnd.Value > DateTimeOffset.UtcNow
                 }).ToList(),
             };

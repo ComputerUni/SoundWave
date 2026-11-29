@@ -43,11 +43,13 @@
                class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-bold transition">
                 <i class="fa-solid fa-arrow-left mr-1.5"></i> Listelerim
             </a>
-            <a asp-controller="Playlist" asp-action="Delete" asp-route-id="@Model.Id"
-               onclick="return confirm('Bu çalma listesini silmek istediğine emin misin?');"
-               class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition">
-                <i class="fa-solid fa-trash-can mr-1.5"></i> Listeyi Sil
-            </a>
+            <form asp-controller="Playlist" asp-action="Delete" asp-route-id="@Model.Id" method="post" class="inline"
+                  onsubmit="return confirm('Bu çalma listesini silmek istediğine emin misin?');">
+                <button type="submit"
+                        class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition cursor-pointer">
+                    <i class="fa-solid fa-trash-can mr-1.5"></i> Listeyi Sil
+                </button>
+            </form>
         </div>
     </div>
 </section>
@@ -139,34 +141,32 @@
     }
 </div>
 
-@section Scripts {
-    <script>
-        function removeSongFromPlaylist(playlistId, songId) {
-            fetch('/Playlist/RemoveSong', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `playlistId=${playlistId}&songId=${songId}`
-            })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        const row = document.getElementById(`song-row-${songId}`);
-                        row?.remove();
+<script>
+    function removeSongFromPlaylist(playlistId, songId) {
+        fetch('/Playlist/RemoveSong', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `playlistId=${playlistId}&songId=${songId}`
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const row = document.getElementById(`song-row-${songId}`);
+                    row?.remove();
 
-                        const rows = document.querySelectorAll('[id^="song-row-"]');
-                        document.getElementById('playlistSongCount').textContent = rows.length;
-                        rows.forEach((r, idx) => {
-                            const indexSpan = r.querySelector('.song-index');
-                            if (indexSpan) indexSpan.textContent = idx + 1;
-                        });
+                    const rows = document.querySelectorAll('[id^="song-row-"]');
+                    document.getElementById('playlistSongCount').textContent = rows.length;
+                    rows.forEach((r, idx) => {
+                        const indexSpan = r.querySelector('.song-index');
+                        if (indexSpan) indexSpan.textContent = idx + 1;
+                    });
 
-                        if (rows.length === 0) {
-                            location.reload();
-                        }
-                    } else {
-                        alert(data.message);
+                    if (rows.length === 0) {
+                        location.reload();
                     }
-                });
-        }
-    </script>
-}
+                } else {
+                    alert(data.message);
+                }
+            });
+    }
+</script>
