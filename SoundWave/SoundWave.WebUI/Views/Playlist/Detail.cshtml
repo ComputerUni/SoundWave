@@ -17,6 +17,13 @@
     };
 }
 
+@if (TempData["PlaylistError"] != null)
+{
+    <div class="mb-4 px-4 py-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold">
+        @TempData["PlaylistError"]
+    </div>
+}
+
 <section class="rounded-3xl p-6 sm:p-8 mb-8 bg-gradient-to-r from-purple-950/70 via-slate-900/80 to-cyan-950/70 border border-white/10">
     <div class="flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-6">
@@ -50,6 +57,10 @@
                     <i class="fa-solid fa-trash-can mr-1.5"></i> Listeyi Sil
                 </button>
             </form>
+            <button type="button" onclick="document.getElementById('editPlaylistModal').classList.remove('hidden')"
+                    class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-cyan-300 text-xs font-bold transition cursor-pointer">
+                <i class="fa-solid fa-pen-to-square mr-1.5"></i> Düzenle
+            </button>
         </div>
     </div>
 </section>
@@ -141,6 +152,50 @@
     }
 </div>
 
+<div id="editPlaylistModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-card w-full max-w-md rounded-3xl p-6 border border-white/15 shadow-2xl">
+        <div class="flex items-center justify-between mb-5">
+            <h3 class="text-lg font-extrabold text-white">Çalma Listesini Düzenle</h3>
+            <button type="button" onclick="document.getElementById('editPlaylistModal').classList.add('hidden')"
+                    class="text-slate-400 hover:text-white cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form asp-controller="Playlist" asp-action="Update" method="post" class="space-y-4">
+            <input type="hidden" name="Id" value="@Model.Id" />
+
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1.5">Liste Adı</label>
+                <input type="text" name="Name" value="@Model.Name" required
+                       class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-pink-500" />
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1.5">Açıklama</label>
+                <textarea name="Description" rows="3"
+                          class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-pink-500">@Model.Description</textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1.5">Kapak Görseli URL</label>
+                <input type="text" name="CoverImageUrl" value="@Model.CoverImageUrl"
+                       class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-pink-500" />
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="document.getElementById('editPlaylistModal').classList.add('hidden')"
+                        class="px-4 py-2 rounded-xl bg-white/5 text-slate-300 text-xs font-bold cursor-pointer">
+                    İptal
+                </button>
+                <button type="submit" class="btn-gradient px-5 py-2 rounded-xl text-white text-xs font-bold cursor-pointer">
+                    Kaydet
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
     function removeSongFromPlaylist(playlistId, songId) {
         fetch('/Playlist/RemoveSong', {
@@ -168,5 +223,44 @@
                     alert(data.message);
                 }
             });
+    }
+
+    function initPlaylistQueue() {
+        const playlistQueue = [
+                @foreach (var s in Model.Songs.Where(x => userLevel >= (int)x.SubscriptionLevel))
+            {
+                var action = s.SubscriptionLevel switch
+                {
+                                SubscriptionLevel.Diamond => "PlayDiamond",
+                                SubscriptionLevel.Premium => "PlayPremium",
+                                SubscriptionLevel.Standard => "PlayStandard",
+                    _ => "PlayFree"
+                };
+                var cover = string.IsNullOrEmpty(s.AlbumCoverImageUrl)
+                ? "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=800&q=85"
+                : s.AlbumCoverImageUrl;
+
+                <text>
+                    {
+                        id: @s.Id,
+                        title: @Html.Raw(Json.Serialize(s.Title)),
+                        artist: @Html.Raw(Json.Serialize(s.ArtistName)),
+                        coverUrl: @Html.Raw(Json.Serialize(cover)),
+                        audioUrl: @Html.Raw(Json.Serialize(s.AudioUrl)),
+                        detailUrl: '@Url.Action(action, "Music", new { id = s.Id })'
+                    },
+                </text>
+                }
+            ];
+
+        if (window.swPlayer && playlistQueue.length > 0) {
+            window.swPlayer.setQueue(playlistQueue);
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initPlaylistQueue);
+    } else {
+        initPlaylistQueue();
     }
 </script>

@@ -10,7 +10,7 @@ using SoundWave.WebUI.Extensions;
 namespace SoundWave.WebUI.Controllers
 {
     [Authorize]
-    public class PlaylistController(IPlaylistService _playlistService, IValidator<CreatePlaylistDto> _createValidator, UserManager<AppUser> _userManager) : Controller
+    public class PlaylistController(IPlaylistService _playlistService, IValidator<CreatePlaylistDto> _createValidator, IValidator<UpdatePlaylistDto> _updateValidator, UserManager<AppUser> _userManager) : Controller
     {
         public async Task<IActionResult> Index()
         {
@@ -62,6 +62,35 @@ namespace SoundWave.WebUI.Controllers
             }
             await _playlistService.CreatePlaylistAsync(dto);
             return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Update(UpdatePlaylistDto dto)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if(user == null)
+            {
+                return RedirectToAction("Login", "Auth");
+            }
+
+            var userPlaylists = await _playlistService.GetPlaylistsByUserIdAsync(user.Id);
+            if (!userPlaylists.Any(p => p.Id == dto.Id))
+            {
+                return RedirectToAction("AccessDenied", "Auth");
+            }
+
+            var result = await _updateValidator.ValidateAsync(dto);
+            if(!result.IsValid)
+            {
+                TempData["PlaylistError"] = result.Errors.First().ErrorMessage;
+                return RedirectToAction(nameof(Detail), new { id = dto.Id });
+            }
+
+            await _playlistService.UpdatePlaylistAsync(dto);
+            return RedirectToAction(nameof(Detail), new { id = dto.Id });
+
+            
+
         }
 
         [HttpPost]

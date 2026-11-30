@@ -44,6 +44,16 @@ namespace SoundWave.Business.Services.Concrete
         public async Task DeletePlaylistAsync(int id)
         {
             var playlist = await _repository.GetByIdAsync(id);
+            if (playlist is null) return;
+
+            if(playlist.PlaylistSongs != null && playlist.PlaylistSongs.Any())
+            {
+                foreach(var item in playlist.PlaylistSongs.ToList())
+                {
+                    await _repository.RemovePlayListSongAsync(item);
+                }
+            }
+
             await _repository.DeleteAsync(playlist);
         }
 

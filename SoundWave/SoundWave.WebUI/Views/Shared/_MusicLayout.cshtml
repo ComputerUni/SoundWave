@@ -141,6 +141,28 @@
 
                 let currentSongId = null;
 
+                let queue = []; 
+
+                function setQueue(tracks) {
+                    queue = Array.isArray(tracks) ? tracks : [];
+                }
+
+                function playNext() {
+                    if (queue.length === 0) return;
+                    const idx = queue.findIndex(t => t.id === currentSongId);
+                    const nextTrack = (idx !== -1 && idx + 1 < queue.length) ? queue[idx + 1] : null;
+
+                    if (nextTrack) {
+                        loadTrack(nextTrack);
+                        audio.play();
+                        if (window.location.pathname.toLowerCase().includes("/music/play")) {
+                            navigateWithoutReload(nextTrack.detailUrl, true);
+                        }
+                    }
+                }
+
+                audio.addEventListener("ended", playNext);
+
                 function formatTime(sec) {
                     if (isNaN(sec)) return "00:00";
                     const m = Math.floor(sec / 60).toString().padStart(2, "0");
@@ -199,7 +221,7 @@
                     audio.volume = miniVolumeSlider.value;
                 });
 
-                return { audio, loadTrack, toggle, seekBy, formatTime, getCurrentId: () => currentSongId };
+                return { audio, loadTrack, toggle, seekBy, formatTime, setQueue, playNext, getCurrentId: () => currentSongId };
             })();
 
             async function navigateWithoutReload(url, push = true) {
@@ -250,6 +272,7 @@
             window.addEventListener("popstate", () => {
                 navigateWithoutReload(window.location.href, false);
             });
+
     </script>
 
     @await RenderSectionAsync("Scripts", required: false)
