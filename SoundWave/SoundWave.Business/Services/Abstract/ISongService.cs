@@ -10,5 +10,6 @@ namespace SoundWave.Business.Services.Abstract
         Task<UpdateSongDto> GetByIdAsync(int id);
         Task DeleteSongAsync(int id);
         Task<SongDetailDto> GetSongByIdAsync(int id);
+        Task IncrementPlayCountAsync(int songId);
     }
 }

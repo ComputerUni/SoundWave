@@ -38,6 +38,16 @@ namespace SoundWave.Business.Services.Concrete
             return _mapper.Map<SongDetailDto>(song);
         }
 
+        public async Task IncrementPlayCountAsync(int songId)
+        {
+            var song = await _repository.GetByIdAsync(songId);
+            if(song != null)
+            {
+                song.PlayCount++;
+                await _repository.UpdateAsync(song);
+            }
+        }
+
         public async Task UpdateSongAsync(UpdateSongDto updateSongDto)
         {
             var song = await _repository.GetByIdAsync(updateSongDto.Id);

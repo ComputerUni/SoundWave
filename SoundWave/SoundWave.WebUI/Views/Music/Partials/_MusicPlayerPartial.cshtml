@@ -103,7 +103,7 @@
                 </span>
                 <span class="px-3.5 py-1.5 rounded-xl bg-white/[0.07] border border-white/10 backdrop-blur-md">
                     <i class="fa-solid fa-headphones mr-1.5 text-cyan-400"></i>
-                    <strong class="text-white font-bold">@Model.PlayCount.ToString("N0")</strong> dinlenme
+                    <strong id="playCountText" class="text-white font-bold">@Model.PlayCount.ToString("N0")</strong> dinlenme
                 </span>
             </div>
 
@@ -213,9 +213,31 @@
             const liveStatusDot = document.getElementById("liveStatusDot");
             const liveStatusText = document.getElementById("liveStatusText");
 
+            let hasCounted = false;
+            const playCountText = document.getElementById("playCountText");
+
+            function incrementPlayCountOnce() {
+                if (hasCounted || player.getCurrentId() !== trackData.id) return;
+                hasCounted = true;
+
+                fetch(`/Music/IncrementPlayCount/${trackData.id}`, {
+                    method: "POST"
+                })
+                    .then(res => {
+                        if (res.ok && playCountText) {
+                            const currentCount = parseInt(playCountText.textContent.replace(/\D/g, ""), 10) || 0;
+                            playCountText.textContent = (currentCount + 1).toLocaleString("tr-TR");
+                        }
+                    })
+                    .catch(err => console.error("Dinlenme sayısı güncellenemedi:", err));
+            }
+
+
             function syncPlayUI() {
                 if (!btnPlayPause) return;
                 if (!audio.paused && player.getCurrentId() === trackData.id) {
+                    incrementPlayCountOnce();
+
                     playPauseIcon.classList.remove("fa-play", "ml-1");
                     playPauseIcon.classList.add("fa-pause");
                     vinylDisc.classList.remove("vinyl-paused");
