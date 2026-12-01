@@ -1,0 +1,46 @@
+﻿@using SoundWave.DTO.SongDtos
+@model CreateSongDto
+
+<div class="p-6 rounded-3xl bg-[#0b0e1c]/90 border border-white/10 backdrop-blur-xl flex flex-col justify-between">
+    <div>
+        <div class="flex items-center justify-between mb-5">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-400">
+                Parça Kart Önizlemesi
+            </span>
+            <span class="w-2 h-2 rounded-full bg-pink-400 animate-pulse"></span>
+        </div>
+
+        <div class="p-5 rounded-3xl bg-white/[0.03] border border-white/10 space-y-4">
+            <div class="flex items-center justify-between">
+                <span id="previewLevel"
+                      class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-500/15 border border-pink-400/30 text-[10px] font-extrabold uppercase tracking-wider text-pink-300">
+                    <i class="fa-solid fa-crown text-[9px]"></i>
+                    <span>Paket Seçilmedi</span>
+                </span>
+                <span id="previewDuration" class="text-xs font-bold text-slate-400">
+                    @(Model != null && Model.Duration != TimeSpan.Zero ? Model.Duration.ToString(@"mm\:ss") : "00:00")
+                </span>
+            </div>
+
+            <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-pink-500/20 to-cyan-400/20 border border-white/15 flex items-center justify-center text-2xl text-pink-400 mx-auto shadow-[0_0_25px_rgba(236,72,153,0.2)]">
+                <i class="fa-solid fa-wave-square"></i>
+            </div>
+
+            <div class="text-center space-y-1">
+                <h3 id="previewTitle" class="text-base font-black text-white tracking-tight">
+                    @(string.IsNullOrWhiteSpace(Model?.Title) ? "Şarkı Başlığı" : Model.Title)
+                </h3>
+                <p id="previewAlbum" class="text-xs font-bold text-cyan-400">
+                    Albüm Seçilmedi
+                </p>
+            </div>
+
+            <audio id="previewAudio" controls class="w-full h-9 rounded-xl hidden"></audio>
+        </div>
+    </div>
+
+    <div class="mt-6 p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06] text-[11px] text-slate-400 flex items-start gap-2.5">
+        <i class="fa-solid fa-shield-halved text-pink-400 mt-0.5"></i>
+        <span>Seçilen erişim seviyesi JWT rol politikalarıyla otomatik eşleşir ve alt paket kullanıcılarını engeller.</span>
+    </div>
+</div>

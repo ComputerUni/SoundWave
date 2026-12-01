@@ -1,0 +1,44 @@
+﻿@using SoundWave.DTO.ArtistDtos
+@model UpdateArtistDto
+
+<div class="p-6 rounded-3xl bg-[#0b0e1c]/90 border border-white/10 backdrop-blur-xl flex flex-col justify-between">
+    <div>
+        <div class="flex items-center justify-between mb-5">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-400">
+                Sanatçı Önizlemesi
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full bg-white/[0.06] text-[10px] font-bold text-slate-400">
+                ID: #@Model.Id
+            </span>
+        </div>
+
+        <div class="p-5 rounded-3xl bg-white/[0.03] border border-white/10 text-center space-y-4">
+            <div class="relative w-28 h-28 mx-auto">
+                <img id="previewImage" src="@Model.ImageUrl" alt="@Model.Name"
+                     class="w-28 h-28 rounded-full object-cover border-2 border-cyan-500/50 shadow-[0_0_30px_rgba(6,182,212,0.25)] @(string.IsNullOrWhiteSpace(Model.ImageUrl) ? "hidden" : "")" />
+                <div id="previewFallback"
+                     class="w-28 h-28 rounded-full bg-gradient-to-tr from-pink-500/20 to-cyan-400/20 border border-white/15 flex items-center justify-center text-3xl font-black text-cyan-400 mx-auto @(string.IsNullOrWhiteSpace(Model.ImageUrl) ? "" : "hidden")">
+                    <i class="fa-solid fa-microphone-lines"></i>
+                </div>
+            </div>
+
+            <div>
+                <h3 id="previewName" class="text-base font-black text-white tracking-tight">
+                    @(string.IsNullOrWhiteSpace(Model.Name) ? "Sanatçı Adı" : Model.Name)
+                </h3>
+                <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                    SoundWave Artist
+                </span>
+            </div>
+
+            <p id="previewBio" class="text-xs text-slate-400 leading-relaxed line-clamp-4">
+                @(string.IsNullOrWhiteSpace(Model.Bio) ? "Sanatçı biyografisi eklenmemiş." : Model.Bio)
+            </p>
+        </div>
+    </div>
+
+    <div class="mt-6 p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06] text-[11px] text-slate-400 flex items-start gap-2.5">
+        <i class="fa-solid fa-circle-info text-cyan-400 mt-0.5"></i>
+        <span>Yaptığınız güncellemeler kaydedildiği anda ilgili sanatçının tüm albüm ve şarkı sayfalarına yansır.</span>
+    </div>
+</div>

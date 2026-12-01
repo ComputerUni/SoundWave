@@ -16,7 +16,7 @@ namespace SoundWave.DataAccess.Repositories.Albums
 
         public async Task<List<Album>> GetAlbumAllAsync()
         {
-            return await _context.Albums.AsNoTracking().Include(x => x.Artist).ToListAsync();
+            return await _context.Albums.AsNoTracking().Include(x => x.Artist).Where(x => !x.IsDeleted).ToListAsync();
         }
 
         public async Task<Album> GetAlbumWithDetailsAsync(int id)

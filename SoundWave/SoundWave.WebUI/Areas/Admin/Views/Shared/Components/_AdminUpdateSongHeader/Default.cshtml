@@ -1,0 +1,22 @@
+﻿@using SoundWave.DTO.SongDtos
+@model UpdateSongDto
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-[#0b0e1c]/90 border border-white/10 backdrop-blur-xl">
+    <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+            <i class="fa-solid fa-pen-to-square text-xl"></i>
+        </div>
+        <div>
+            <h2 class="text-lg font-extrabold text-white tracking-tight">Şarkı Bilgilerini Düzenle</h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+                <span class="text-cyan-400 font-bold">#@Model.Id</span> numaralı parçayı güncelliyorsunuz.
+            </p>
+        </div>
+    </div>
+
+    <a asp-area="Admin" asp-controller="Song" asp-action="Index"
+       class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-bold text-slate-200 transition-all">
+        <i class="fa-solid fa-arrow-left text-cyan-400"></i>
+        <span>Listeye Dön</span>
+    </a>
+</div>

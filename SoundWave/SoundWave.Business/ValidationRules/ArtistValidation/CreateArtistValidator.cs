@@ -8,7 +8,7 @@ namespace SoundWave.Business.ValidationRules.ArtistValidation
         public CreateArtistValidator()
         {
             RuleFor(x => x.Name).NotEmpty().WithMessage("Şarkıcının ismi boş geçilemez.")
-                .MinimumLength(3).WithMessage("Şarkıcı ismi en az 3 karakterden oluşmalıdır.")
+                .MinimumLength(2).WithMessage("Şarkıcı ismi en az 2 karakterden oluşmalıdır.")
                 .MaximumLength(50).WithMessage("Şarkıcı ismi en fazla 50 karakterden oluşmalıdır.");
 
             RuleFor(x => x.ImageUrl).NotEmpty().WithMessage("Şarkıcı resim linki boş geçilemez");
